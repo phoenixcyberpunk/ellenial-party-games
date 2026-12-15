@@ -176,7 +176,14 @@
     "addSound": "Add-on: one sound",
     "mix": "Mix in ready-made words",
     "mixHelp": "10 extra words. Your own words are more fun!",
-    "netTip": "This game needs internet to collect everyone's words. Words are deleted when the game ends, or after 24 hours.",
+    "netTip": "This game needs internet to collect everyone’s words. Names and words are locked on your phone before they’re sent, so the server can’t read them. They’re deleted when the game ends, or after 24 hours.",
+    "codeHelp": "12 characters. The dash comes by itself.",
+    "haveLink": "Got a link or a QR code? Then you don’t need a code.",
+    "showBig": "Show big",
+    "bigTitle": "Join Lapp i hatt",
+    "bigScan": "Scan, or type the code",
+    "close": "Close",
+    "qrLabel": "QR code to join the game",
     "wait": "One moment…",
     "create": "Create game",
     "haveCode": "I have a code",
@@ -258,7 +265,7 @@
       "r3": { "name": "Charades", "rule": "Act it out. No talking and no sounds.", "short": "Act it out, no sound" },
       "r4": { "name": "One sound", "rule": "Make one sound. No words, no acting.", "short": "One sound only" }
     },
-    "err": { "name": "Write your name first.", "nogame": "Couldn’t find that game. Check the code.", "noplayer": "This phone isn't in that game any more.", "started": "That game has already started.", "full": "That game is full (16 players).", "maxwords": "You already have 5 words.", "needwords": "Add at least 3 words first.", "needteam": "Pick a team first.", "busy": "Lots of games right now. Try again in a while.", "net": "No connection. Check your internet and try again." }
+    "err": { "name": "Write your name first.", "nogame": "Couldn’t find that game. Check the code.", "noplayer": "This phone isn't in that game any more.", "started": "That game has already started.", "full": "That game is full (16 players).", "maxwords": "You already have 5 words.", "needwords": "Add at least 3 words first.", "needteam": "Pick a team first.", "busy": "Lots of games right now. Try again in a while.", "net": "No connection. Check your internet and try again.", "code12": "The code has 12 characters, like ABC234-K7MQ8X.", "badkey": "That code doesn’t match. Check the last six characters.", "taken": "Couldn’t start the game. Try again.", "badcode": "Couldn’t start the game. Try again." }
   },
   "wolf": {
     "intro": "One phone, passed around. Nobody needs to be the narrator: the phone guides you through every night and day.",

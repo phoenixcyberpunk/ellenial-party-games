@@ -176,7 +176,14 @@
     "addSound": "Tillägg: ett ljud",
     "mix": "Blanda in färdiga ord",
     "mixHelp": "10 extra ord. Era egna ord är roligare!",
-    "netTip": "Det här spelet behöver internet för att samla allas ord. Orden raderas när spelet är slut, eller efter 24 timmar.",
+    "netTip": "Det här spelet behöver internet för att samla allas ord. Namn och ord låses i mobilen innan de skickas, så servern kan inte läsa dem. De raderas när spelet är slut, eller efter 24 timmar.",
+    "codeHelp": "12 tecken. Bindestrecket kommer av sig självt.",
+    "haveLink": "Har du en länk eller QR-kod? Då behöver du ingen kod.",
+    "showBig": "Visa stort",
+    "bigTitle": "Var med i Lapp i hatt",
+    "bigScan": "Skanna, eller skriv koden",
+    "close": "Stäng",
+    "qrLabel": "QR-kod för att gå med i spelet",
     "wait": "Ett ögonblick…",
     "create": "Skapa spel",
     "haveCode": "Jag har en kod",
@@ -258,7 +265,7 @@
       "r3": { "name": "Charader", "rule": "Spela upp det. Inget prat och inga ljud.", "short": "Spela upp, inga ljud" },
       "r4": { "name": "Ett ljud", "rule": "Gör ett ljud. Inga ord, inget skådespel.", "short": "Bara ett ljud" }
     },
-    "err": { "name": "Skriv ditt namn först.", "nogame": "Hittade inte det spelet. Kolla koden.", "noplayer": "Den här telefonen är inte med i spelet längre.", "started": "Det spelet har redan startat.", "full": "Spelet är fullt (16 spelare).", "maxwords": "Du har redan 5 ord.", "needwords": "Skriv minst 3 ord först.", "needteam": "Välj ett lag först.", "busy": "Många spel just nu. Försök igen om en stund.", "net": "Ingen anslutning. Kolla internet och försök igen." }
+    "err": { "name": "Skriv ditt namn först.", "nogame": "Hittade inte det spelet. Kolla koden.", "noplayer": "Den här telefonen är inte med i spelet längre.", "started": "Det spelet har redan startat.", "full": "Spelet är fullt (16 spelare).", "maxwords": "Du har redan 5 ord.", "needwords": "Skriv minst 3 ord först.", "needteam": "Välj ett lag först.", "busy": "Många spel just nu. Försök igen om en stund.", "net": "Ingen anslutning. Kolla internet och försök igen.", "code12": "Koden har 12 tecken, som ABC234-K7MQ8X.", "badkey": "Koden stämmer inte, kolla de sista sex tecknen.", "taken": "Kunde inte skapa spelet. Försök igen.", "badcode": "Kunde inte skapa spelet. Försök igen." }
   },
   "wolf": {
     "intro": "En telefon som går runt. Ingen behöver vara berättare: telefonen guidar er genom varje natt och dag.",

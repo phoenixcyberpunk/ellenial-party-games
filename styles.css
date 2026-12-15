@@ -511,3 +511,24 @@ html.tv .theme-switch__btn { font-size: clamp(15px, 2.4vmin, 28px); min-height: 
 /* App icon beside the eyebrow and name, like Lunch, Weather, Quiz and Present (9 Nov 2026) */
 .brand-row { display: flex; align-items: center; gap: 12px; }
 .brand-icon { width: 44px; height: 44px; border-radius: 10px; flex: none; display: block; }
+
+/* Lapp i hatt invite card and "Show big" (15 Dec 2026): QR + the 12-character code. The code breaks only
+   after the dash (.nb keeps each half whole), so it never runs out of its box. QR is dark on white so it
+   scans in dark mode too. */
+.h-invitecard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; background: var(--card); border-radius: 16px; padding: 14px; }
+.h-qr { background: #fff; border-radius: 8px; padding: 6px; line-height: 0; }
+.h-qr svg { display: block; width: 100%; height: auto; }
+.h-invitecard .h-qr { width: 96px; }
+.h-invitetext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.h-codelabel { color: var(--muted); font-weight: 700; font-size: 14px; }
+.h-fullcode { font-weight: 600; font-size: clamp(17px, 5.4vw, 22px); line-height: 1.25; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.h-fullcode .nb { white-space: nowrap; }
+.h-keypart { color: var(--accent-ink); }
+.link-btn { align-self: flex-start; background: none; border: 0; padding: 8px 0; min-height: 44px; color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.h-big { min-height: calc(100dvh - 40px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 8px 0 16px; }
+.h-bigtitle { margin: 0; font-family: var(--display); font-weight: 600; font-size: 28px; line-height: 1.15; }
+.h-qrbig { width: min(82%, 60vh, 420px); }
+.h-bigscan { margin: 0; color: var(--muted); font-weight: 600; font-size: 16px; }
+.h-bigcode { font-size: clamp(24px, 8vw, 40px); }
+.h-big .btn { width: 100%; max-width: 420px; }
+.h-codein { letter-spacing: 0.08em; font-size: clamp(18px, 5.6vw, 22px); } /* 12 characters + dash fit at 320 px */

@@ -2,7 +2,9 @@
    The only game here that uses the internet: words are collected in a temporary game
    (lives up to 24 h) in a small database. No accounts: each phone keeps a secret player
    token. Phones don't need to be live — they only sync between turns. During a turn the
-   describer's phone runs everything locally. Words are deleted when the game ends. */
+   describer's phone runs everything locally. Words are deleted when the game ends.
+   Since 15 Dec 2026 names and words are locked on the phones before they leave (see "Lock" below):
+   the database only ever holds locked text. */
 (function () {
   'use strict';
 
@@ -26,6 +28,67 @@
       busy: false, err: '', note: '',
       draft: '', confirmSkip: false
     };
+
+    // ---------- Lock (15 Dec 2026) ----------
+    // The game code is 12 characters: 6 that find the game (the server knows them) and 6 that are the key
+    // (only the phones know them; in links they ride after the #, which browsers never send anywhere).
+    // The key, stretched with PBKDF2 and salted with the game's own 6 characters, locks every name and word
+    // with AES-GCM. Locked text looks like "e1.<base64url iv + ciphertext>". Text without "e1." comes from a
+    // phone still on the old version and is shown as it is.
+    var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // the server's own code alphabet: no I, O, 0 or 1
+    var PART = /^[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{6}$/;
+    function randPart() { var b = new Uint8Array(6), s = ''; crypto.getRandomValues(b); for (var i = 0; i < 6; i++) s += ABC[b[i] & 31]; return s; }
+    function b64u(bytes) { var bin = ''; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+    function unb64u(str) { var bin = atob(str.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+    // "abc234 k7mq8x", "ABC234-K7MQ8X" → { code, key }, or null
+    function parseFull(v) {
+      var c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return c.length === 12 && PART.test(c.slice(0, 6)) && PART.test(c.slice(6)) ? { code: c.slice(0, 6), key: c.slice(6) } : null;
+    }
+    function fullCode(ses) { return ses.code + '-' + ses.key; }
+    var lockCache = { id: '', p: null }, plain = {};
+    function aes(code, key) {
+      var id = code + key;
+      if (lockCache.id !== id) {
+        var enc = new TextEncoder();
+        lockCache = { id: id, p: crypto.subtle.importKey('raw', enc.encode(key), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+          return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('ellenial-hatt:' + code), iterations: 600000 },
+            base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        }) };
+      }
+      return lockCache.p;
+    }
+    function lock(text, ses) {
+      var iv = new Uint8Array(12); crypto.getRandomValues(iv);
+      return aes(ses.code, ses.key).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(text)); })
+        .then(function (ct) { var c = new Uint8Array(ct), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); var v = 'e1.' + b64u(all); plain[v] = text; return v; });
+    }
+    function unlock(v, ses) {
+      if (typeof v !== 'string' || v.indexOf('e1.') !== 0) return Promise.resolve(v);
+      if (plain[v] !== undefined) return Promise.resolve(plain[v]);
+      if (!ses.key) return Promise.reject(new Error('badkey'));
+      return aes(ses.code, ses.key).then(function (k) {
+        var all = unb64u(v.slice(3));
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, k, all.slice(12));
+      }).then(function (pt) { var txt = new TextDecoder().decode(pt); plain[v] = txt; return txt; });
+    }
+    // Unlocks every name and word in a state from the server. Anything that won't unlock shows as "?" and
+    // marks the state badKey (a wrong key, almost always typed by hand).
+    function openState(d, ses) {
+      var jobs = [], bad = false;
+      function one(obj, field) {
+        jobs.push(unlock(obj[field], ses).then(function (txt) { obj[field] = txt; }, function () { obj[field] = '?'; bad = true; }));
+      }
+      if (d.me) one(d.me, 'name');
+      (d.players || []).forEach(function (p) { one(p, 'name'); });
+      (d.myWords || []).forEach(function (w) { one(w, 'word'); });
+      if (d.words) Object.keys(d.words).forEach(function (id) { one(d.words, id); });
+      return Promise.all(jobs).then(function () {
+        if (d.myWords) d.myWords.sort(function (x, y) { return x.word.localeCompare(y.word); });
+        d.badKey = bad;
+        return d;
+      });
+    }
 
     // ---------- Server ----------
     function rpc(fn, args) {
@@ -51,14 +114,16 @@
       return s.indexOf('hatt.err.') === 0 ? t('hatt.err.net') : s;
     }
     function saveSes(s) { H.ses = s; ep.store.set('ep.hatt', s); }
-    function forget() { saveSes(null); H.data = null; H.turn = null; H.ended = null; H.pending = null; stopTurnTimer(); }
+    function forget() { saveSes(null); H.big = false; H.data = null; H.turn = null; H.ended = null; H.pending = null; stopTurnTimer(); }
     function me() { return H.data && H.data.me; }
     function a(c) { return { p_code: H.ses.code, p_token: H.ses.token }; }
     function withSes(extra) { var o = a(); Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o; }
 
     function refresh(force) {
       if (!H.ses) return Promise.resolve();
-      return rpc('hatt_state', a()).then(function (d) {
+      var ses = H.ses;
+      return rpc('hatt_state', a()).then(function (d) { return openState(d, ses); }).then(function (d) {
+        if (H.ses !== ses) return;
         var changed = !H.data || force || d.version !== H.data.version;
         H.data = d; H.err = '';
         if (changed && onScreen() && !H.turn) paint();
@@ -111,7 +176,8 @@
     function teamClass(i) { return 'h-team' + i; }
     function roundName(r) { return t('hatt.rounds.r' + r + '.name'); }
     function plural(n, one, many) { return t(n === 1 ? one : many, { n: n }); }
-    function shareLink() { return location.origin + location.pathname + '?hatt=' + H.ses.code; }
+    function shareLink() { return location.origin + location.pathname + '?hatt=' + H.ses.code + (H.ses.key ? '#' + H.ses.key : ''); }
+    function qrSvg(url) { try { var el = window.EllenialQR.svg(url, t('hatt.qrLabel')); return typeof el === 'string' ? el : el.outerHTML; } catch (e) { return ''; } }
 
     function readyBtnLabel() {
       var m = me();
@@ -214,13 +280,31 @@
       return h;
     }
 
+    // The code breaks after the dash, never inside a half, so it always fits its box.
+    function codeHtml(full) {
+      var p = String(full).split('-');
+      return '<span class="nb">' + esc(p[0]) + (p[1] ? '-' : '') + '</span>' + (p[1] ? '<wbr><span class="nb h-keypart">' + esc(p[1]) + '</span>' : '');
+    }
+    // "Visa stort": big QR and code on one calm screen, for casting the phone to a TV.
+    function viewBig() {
+      var ses = H.ses;
+      return '<div class="h-big">' +
+        '<h1 class="h-bigtitle">' + esc(t('hatt.bigTitle')) + '</h1>' +
+        '<div class="h-qr h-qrbig" role="img" aria-label="' + esc(t('hatt.qrLabel')) + '">' + qrSvg(shareLink()) + '</div>' +
+        '<p class="h-bigscan">' + esc(t('hatt.bigScan')) + '</p>' +
+        '<strong class="h-fullcode h-bigcode">' + codeHtml(fullCode(ses)) + '</strong>' +
+        '<button type="button" class="btn btn-secondary" data-act="hbigclose">' + esc(t('hatt.close')) + '</button></div>';
+    }
+
     function viewJoin() {
       var h = bar(t('hatt.joinTitle'), 'hsetupview');
       if (H.note) h += '<p class="h-note" role="status">' + esc(H.note) + '</p>';
       h += '<section class="group"><label class="label" for="hattcode">' + esc(t('hatt.code')) + '</label>' +
-        '<input id="hattcode" class="text-input h-input h-codein" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" value="' + esc(H.joinCode) + '" placeholder="ABC234"></section>' +
+        '<input id="hattcode" class="text-input h-input h-codein" type="text" maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="hattcodehelp" value="' + esc(H.joinCode) + '" placeholder="ABC234-K7MQ8X">' +
+        '<p class="help" id="hattcodehelp">' + esc(t('hatt.codeHelp')) + '</p></section>' +
         '<section class="group"><label class="label" for="hattname">' + esc(t('hatt.yourName')) + '</label>' +
         '<input id="hattname" class="text-input h-input" type="text" maxlength="20" autocomplete="nickname" value="' + esc(H.name) + '" placeholder="' + esc(t('hatt.namePh')) + '"></section>' +
+        '<p class="help">' + esc(t('hatt.haveLink')) + '</p>' +
         '<div class="bottom">' + errBox() +
         '<button type="button" class="btn btn-primary" data-act="hjoin"' + (H.busy ? ' disabled' : '') + '>' + esc(H.busy ? t('hatt.wait') : t('hatt.join')) + '</button></div>';
       return h;
@@ -231,7 +315,12 @@
       var hrs = Math.max(1, Math.round((new Date(d.expiresAt) - Date.now()) / 3600000));
       var h = '<div class="bar">' + ep.backBtn('home') + '<h1 class="bar-title">' + esc(t('hatt.yourWords')) + '</h1>' +
         '<button type="button" class="chip-btn h-invite" data-act="hshare">' + esc(t('hatt.invite')) + '</button></div>';
-      h += '<div class="h-codebox"><span>' + esc(t('hatt.codeIs')) + '</span><strong>' + esc(d.code) + '</strong></div>';
+      if (H.big) return viewBig();
+      var ses = H.ses, full = ses.key ? fullCode(ses) : d.code;
+      h += '<section class="h-invitecard">' + (ses.key ? '<div class="h-qr" aria-hidden="true">' + qrSvg(shareLink()) + '</div>' : '') +
+        '<div class="h-invitetext"><span class="h-codelabel">' + esc(t('hatt.codeIs')) + '</span>' +
+        '<strong class="h-fullcode">' + codeHtml(full) + '</strong>' +
+        (ses.key ? '<button type="button" class="link-btn h-bigbtn" data-act="hbig">' + esc(t('hatt.showBig')) + '</button>' : '') + '</div></section>';
       if (H.note) h += '<p class="h-note" role="status">' + esc(H.note) + '</p>';
       h += '<p class="help">' + esc(t('hatt.wordsHelp')) + '</p>';
       if (mine.length < 5) {
@@ -415,8 +504,16 @@
       H.name = n; ep.store.set('ep.hattName', n);
       return n;
     }
+    // Right after joining: if the others' names won't unlock, the key was typed wrong. Leave again at once
+    // (the server deletes the player) and say which part to check.
+    function checkKey() {
+      if (!H.data || !H.data.badKey) return;
+      rpc('hatt_leave', a()).catch(function () {});
+      forget(); H.stage = 'join';
+      var err = new Error('badkey'); err.code = 'badkey'; throw err;
+    }
     function enterGame(r) {
-      saveSes({ code: r.code, token: r.token, player: r.player });
+      saveSes({ code: r.code, token: r.token, player: r.player, key: r.key || '' });
       H.stage = 'game'; H.data = null; H.note = ''; H.draft = '';
       return refresh(true).then(function () { ep.go({ name: 'hatt' }); });
     }
@@ -441,27 +538,40 @@
         var n = readName();
         if (!n) { H.err = t('hatt.err.name'); paint(); var el = document.getElementById('hattname'); if (el) el.focus(); return; }
         H.busy = true; H.err = ''; paint();
-        var o = H.opts;
-        rpc('hatt_create', { p_lang: S.lang, p_name: n, p_extra: o.mix ? extraWords() : [],
-          p_settings: { seconds: o.seconds, skips: o.skips, round4: o.round4, teams: o.teams } })
-          .then(function (r) { H.busy = false; return enterGame(r); }, function (e) { H.busy = false; H.err = errText(e); paint(); });
+        var o = H.opts, extra = o.mix ? extraWords() : [], tries = 0;
+        // The phone picks the game code (the lock needs it first) and a key that never leaves the phones.
+        function attempt() {
+          var ses = { code: randPart(), key: randPart() };
+          return Promise.all([lock(n, ses)].concat(extra.map(function (w) { return lock(w, ses); }))).then(function (locked) {
+            return rpc('hatt_create', { p_lang: S.lang, p_name: locked[0], p_extra: locked.slice(1), p_code: ses.code,
+              p_settings: { seconds: o.seconds, skips: o.skips, round4: o.round4, teams: o.teams } });
+          }).then(function (r) { r.key = ses.key; return r; }, function (e) {
+            if (e && e.code === 'taken' && ++tries < 4) return attempt();
+            throw e;
+          });
+        }
+        attempt().then(function (r) { H.busy = false; return enterGame(r); }, function (e) { H.busy = false; H.err = errText(e); paint(); });
       },
       hjoin: function () {
         var n = readName(), c = document.getElementById('hattcode');
-        var code = ((c && c.value) || H.joinCode || '').trim().toUpperCase();
-        H.joinCode = code;
-        if (code.length !== 6) { H.err = t('hatt.err.nogame'); paint(); return; }
+        var raw = ((c && c.value) || H.joinCode || '').trim().toUpperCase();
+        H.joinCode = raw;
+        var full = parseFull(raw);
+        if (!full) { H.err = t('hatt.err.code12'); paint(); return; }
         if (!n) { H.err = t('hatt.err.name'); paint(); return; }
         H.busy = true; H.err = ''; paint();
-        rpc('hatt_join', { p_code: code, p_name: n })
-          .then(function (r) { H.busy = false; return enterGame(r); }, function (e) { H.busy = false; H.err = errText(e); paint(); });
+        lock(n, full).then(function (locked) { return rpc('hatt_join', { p_code: full.code, p_name: locked }); })
+          .then(function (r) { r.key = full.key; return enterGame(r).then(checkKey); })
+          .then(function () { H.busy = false; paint(); }, function (e) { H.busy = false; H.err = errText(e); paint(); });
       },
       hshare: function () {
-        var url = shareLink(), text = t('hatt.shareText', { code: H.ses.code });
+        var url = shareLink(), text = t('hatt.shareText', { code: H.ses.key ? fullCode(H.ses) : H.ses.code });
         if (navigator.share) { navigator.share({ title: t('games.hatt.name'), text: text, url: url }).catch(function () {}); return; }
         var done = function () { H.note = t('hatt.copied'); paint(); };
         try { navigator.clipboard.writeText(url).then(done, function () { H.note = url; paint(); }); } catch (e) { H.note = url; paint(); }
       },
+      hbig: function () { H.big = true; paint(); },
+      hbigclose: function () { H.big = false; paint(); },
       hrmword: function (id) { act('hatt_remove_word', { p_word: id }); },
       hteam: function (i) { act('hatt_set_team', { p_team: Number(i) }); },
       hready: function () { var m = me(); act('hatt_ready', { p_ready: !(m && m.ready) }); },
@@ -504,7 +614,13 @@
     // Typing in the word box, and the two checkboxes.
     app.addEventListener('input', function (e) {
       if (e.target.id === 'hattword') H.draft = e.target.value;
-      if (e.target.id === 'hattcode') H.joinCode = e.target.value.toUpperCase();
+      if (e.target.id === 'hattcode') {
+        // Upper case, and the dash after six characters comes by itself.
+        var v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+        v = v.length > 6 ? v.slice(0, 6) + '-' + v.slice(6) : v;
+        if (e.target.value !== v) e.target.value = v;
+        H.joinCode = v;
+      }
     });
     app.addEventListener('change', function (e) {
       var k = e.target.getAttribute && e.target.getAttribute('data-hopt');
@@ -513,10 +629,14 @@
     app.addEventListener('submit', function (e) {
       if (e.target.getAttribute('data-form') !== 'hattword') return;
       e.preventDefault();
-      var w = (H.draft || '').trim();
+      var w = (H.draft || '').trim().slice(0, 40);
       if (!w) return;
       H.draft = '';
-      act('hatt_add_word', { p_word: w }).then(function () {
+      // Locked words never look alike, so duplicates are caught here instead of in the database.
+      var mine = (H.data && H.data.myWords) || [];
+      if (mine.some(function (x) { return x.word.toLowerCase() === w.toLowerCase(); })) { paint(); return; }
+      var ses = H.ses, go = ses.key ? lock(w, ses) : Promise.resolve(w);
+      go.then(function (v) { return act('hatt_add_word', { p_word: v }); }).then(function () {
         var el = document.getElementById('hattword'); if (el) el.focus();
       });
     });
@@ -525,10 +645,11 @@
     function boot() {
       var m = location.search.match(/[?&]hatt=([A-Za-z0-9]{6})/);
       if (!m) return false;
-      var code = m[1].toUpperCase();
+      var code = m[1].toUpperCase(), key = location.hash.slice(1).toUpperCase();
       try { history.replaceState(null, '', location.pathname); } catch (e) {}
       if (H.ses && H.ses.code === code) { H.stage = 'game'; ep.go({ name: 'hatt' }); refresh(true); return true; }
-      H.joinCode = code; H.stage = 'join'; H.note = t('hatt.invited');
+      // A link from a QR code or the share sheet carries the key after the #: the code field comes filled in.
+      H.joinCode = PART.test(key) ? code + '-' + key : code; H.stage = 'join'; H.note = t('hatt.invited');
       ep.go({ name: 'hatt' });
       return true;
     }
