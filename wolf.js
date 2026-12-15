@@ -154,7 +154,7 @@
 
     function viewSetup() {
       var n = W.names.length, w = wolves(), mx = L.maxWolves(Math.max(n, L.MIN));
-      var h = '<div class="bar">' + ep.backBtn('home') + '<h1 class="bar-title">' + esc(t('games.wolf.name')) + '</h1></div>' +
+      var h = ep.appHead('home') + '<h1 class="screen-title">' + esc(t('games.wolf.name')) + '</h1>' +
         art('flock', 'w-flock') + '<p class="help w-intro">' + esc(t('wolf.intro')) + '</p>';
 
       h += '<section class="group"><div class="w-row"><h2 class="label">' + esc(t('wolf.players')) + '</h2>' +

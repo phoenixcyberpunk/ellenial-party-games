@@ -242,7 +242,7 @@
 
     // ---------- Views ----------
     function bar(title, backAct) {
-      return '<div class="bar">' + ep.backBtn(backAct || 'home') + '<h1 class="bar-title">' + esc(title) + '</h1></div>';
+      return ep.appHead(backAct || 'home') + '<h1 class="screen-title">' + esc(title) + '</h1>';
     }
     function errBox() { return H.err ? '<p class="h-err" role="alert">' + esc(H.err) + '</p>' : ''; }
 
@@ -313,8 +313,8 @@
     function viewLobby() {
       var d = H.data, m = d.me, mine = d.myWords || [], choose = d.settings.teams === 'choose';
       var hrs = Math.max(1, Math.round((new Date(d.expiresAt) - Date.now()) / 3600000));
-      var h = '<div class="bar">' + ep.backBtn('home') + '<h1 class="bar-title">' + esc(t('hatt.yourWords')) + '</h1>' +
-        '<button type="button" class="chip-btn h-invite" data-act="hshare">' + esc(t('hatt.invite')) + '</button></div>';
+      var h = ep.appHead('home', false, '<button type="button" class="chip-btn h-invite" data-act="hshare">' + esc(t('hatt.invite')) + '</button>') +
+        '<h1 class="screen-title">' + esc(t('hatt.yourWords')) + '</h1>';
       if (H.big) return viewBig();
       var ses = H.ses, full = ses.key ? fullCode(ses) : d.code;
       h += '<section class="h-invitecard">' + (ses.key ? '<div class="h-qr" aria-hidden="true">' + qrSvg(shareLink()) + '</div>' : '') +

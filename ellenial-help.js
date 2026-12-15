@@ -1,6 +1,6 @@
 /*! ellenial-help.js · shared Ellenial pattern · AGPL-3.0 · no dependencies, no tracking
  *
- * The "?" in the top-right corner of every Ellenial app (decided by Ellen, 8 Nov 2026): help is
+ * The "?" at the right end of row 2 in every Ellenial app (8 Nov 2026; moved beside ☰ 15 Dec 2026): help is
  * there when someone asks for it, never pushed. Tapping "?" opens "How it works" in a few steps,
  * as a sheet from the bottom on phones and a centred card on wider screens. Nothing pops up on
  * its own and nothing is remembered about who opened it.
@@ -10,7 +10,7 @@
  * 2. Load the stylesheet after the app's own (it reads the app's colour variables:
  *    --surface, --ground, --ink, --muted, --accent, --on-accent, --peri, --on-peri, --line, --display),
  *    and the script before the app's script (defer is fine).
- * 3. Put the button in the top-right corner of the top bar:
+ * 3. Put the button last in the header's row 2 (see ellenial-settings.js):
  *      EllenialHelp.button({ label: 'How it works', onclick: function () { EllenialHelp.open(HELP) } })
  *    where HELP = { title, lead, image, steps: [{ title, text }], note, more, done, close }.
  *    `more` is optional: { label, onclick } adds a link under the note for apps with a longer page

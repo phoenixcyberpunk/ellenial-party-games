@@ -6,6 +6,7 @@
   "langSwitchLabel": "Byt till svenska",
   "draftBanner": "Test version: word packs are drafts.",
   "back": "Back",
+  "settings": {"label": "Settings", "title": "Settings", "lang": "Language", "langHint": "Auto follows your phone.", "theme": "Theme", "themeHint": "Auto follows your phone.", "saved": "Saved on this phone only.", "done": "Done", "close": "Close"},
   "start": "Start",
   "done": "Done",
   "games": {

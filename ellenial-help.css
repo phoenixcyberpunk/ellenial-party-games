@@ -1,11 +1,11 @@
 /* ellenial-help.css · shared Ellenial pattern (with ellenial-help.js) · AGPL-3.0
-   The "?" button and the "How it works" sheet. Reads the app's own colour variables, so it follows
+   The "?" button (outlined like ☰, 15 Dec 2026) and the "How it works" sheet. Reads the app's own colour variables, so it follows
    Auto / Light / Dark. Copy unchanged into every Ellenial app. Apps name a few colours differently
    (Party games: --bg, --card), so each surface falls back to those names. */
 
 .eh-q {
   width: 44px; height: 44px; flex: none; border-radius: 999px;
-  border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  border: 1.5px solid var(--accent); background: transparent; color: var(--ink);
   font-family: var(--display, Georgia, serif); font-size: 20px; font-weight: 600; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }

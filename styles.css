@@ -532,3 +532,14 @@ html.tv .theme-switch__btn { font-size: clamp(15px, 2.4vmin, 28px); min-height: 
 .h-bigcode { font-size: clamp(24px, 8vw, 40px); }
 .h-big .btn { width: 100%; max-width: 420px; }
 .h-codein { letter-spacing: 0.08em; font-size: clamp(18px, 5.6vw, 22px); } /* 12 characters + dash fit at 320 px */
+
+/* Two-row header (8–15 Dec 2026): rows from ellenial-settings.css. Name in row 1, buttons in row 2,
+   the screen's own title under the header. */
+.app-head { display: flex; flex-direction: column; gap: 12px; }
+.app-head .brand-name { display: flex; flex-direction: column; min-width: 0; }
+.app-head .ellenial-eyebrow { margin: 0; }
+.app-title { margin: 0; font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.home-tagline { margin: 0; color: var(--muted); }
+h1.screen-title { margin: 0; font-family: var(--display); font-weight: 500; font-size: 28px; line-height: 1.15; }
+.tvh-head .es-menu { width: clamp(44px, 7vmin, 80px); height: clamp(44px, 7vmin, 80px); }
+.tvh-head .es-menu svg { width: 50%; height: 50%; }

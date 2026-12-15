@@ -28,11 +28,12 @@
   };
 
   var LANGS = ['sv', 'en'];
+  function autoLang() { return (navigator.language || 'en').toLowerCase().indexOf('sv') === 0 ? 'sv' : 'en'; }
   var GAMES = ['pannben', 'imposter', 'charades', 'samething', 'hatt', 'wolf'];
 
   var S = {
     pbRot: 'l', // PANNBEN: which way the phone is turned sideways (see setRot)
-    lang: store.get('ep.lang', null) || ((navigator.language || 'en').toLowerCase().indexOf('sv') === 0 ? 'sv' : 'en'),
+    lang: store.get('ep.lang', null) || autoLang(),
     copy: {},
     packs: {},
     own: store.get('ep.ownPacks', []),
@@ -100,6 +101,20 @@
 
   function backBtn(act, label) {
     return '<button type="button" class="round-btn" data-act="' + act + '" aria-label="' + esc(label || t('back')) + '">' + I.back + '</button>';
+  }
+  // Two rows, the same in every Ellenial app (Ellen, 8–15 Dec 2026): icon, "Ellenial" and the app's name on
+  // top with a thin line under it; then ☰ settings, Back (inner screens), the screen's own buttons, "?" last.
+  // The home screen's name is its h1; inner screens put their own h1 under the header.
+  function appHead(backAct, isHome, extra) {
+    var tag = isHome ? 'h1' : 'span';
+    return '<header class="app-head"><div class="es-row1 brand-row"><img class="brand-icon" src="icons/icon-192.png" alt="" width="44" height="44">' +
+      '<span class="brand-name"><span class="ellenial-eyebrow">Ellenial</span><' + tag + ' class="app-title">' + esc(t('appName')) + '</' + tag + '></span></div>' +
+      '<div class="es-row2">' + menuBtn() + (backAct ? backBtn(backAct) : '') + '<span class="es-push"></span>' + (extra || '') + helpBtn() + '</div></header>';
+  }
+  // The shared Ellenial ☰ (ellenial-settings.js): opens Settings with language first, then theme.
+  function menuBtn() {
+    return '<button type="button" class="es-menu" data-act="settings" aria-haspopup="dialog" aria-label="' + esc(t('settings.label')) + '">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
   }
 
   // ---------- Words ----------
@@ -280,7 +295,7 @@
   // ---------- Views ----------
   function viewTvHome() {
     var h = '<div class="tvh"><div class="tvh-head"><div><h1><span class="ellenial-eyebrow">Ellenial</span>' + esc(t('appName')) + '</h1><p>' + esc(t('tv.tagline')) + '</p></div>' +
-      '<button type="button" class="chip-btn tvh-lang" data-act="lang" aria-label="' + esc(t('langSwitchLabel')) + '" lang="' + (S.lang === 'sv' ? 'en' : 'sv') + '">' + esc(t('langSwitch')) + '</button></div>' +
+      menuBtn() + '</div>' +
       '<div class="tvh-cards">';
     TV_GAMES.forEach(function (g, i) {
       h += '<button type="button" class="tvh-card" data-act="open" data-arg="' + g + '"' + (i === 0 ? ' data-tvfocus' : '') + '>' +
@@ -288,9 +303,8 @@
         '<span class="game-text"><span class="tvh-name">' + esc(t('games.' + g + '.name')) + '</span>' +
         '<span class="tvh-desc">' + esc(t('games.' + g + '.desc')) + '</span></span></button>';
     });
-    return h + '</div><p class="tvh-more">' + esc(t('tv.more')) + '</p><div class="foot-wrap">' + prefsRow() + '</div></div>';
+    return h + '</div><p class="tvh-more">' + esc(t('tv.more')) + '</p></div>';
   }
-  // Auto / Light / Dark (shared Ellenial switch from ellenial maps). The slot is filled after each render.
   // The shared Ellenial footer (9 Nov 2026): same lines and order in every app. Not on the TV screen.
   function sharedFoot() {
     return '<footer class="ell-foot"><div class="ell-shared">' +
@@ -298,18 +312,7 @@
       '<p>' + esc(t('footPromise')) + '</p>' +
       '<p>' + esc(t('footCounter')) + '</p>' +
       '<p><a href="https://ellenial.app">' + esc(t('footTool')) + '</a> · <a href="https://github.com/phoenixcyberpunk/ellenial-party-games">' + esc(t('footSource')) + '</a> · <a href="https://ellenial.app/thanks">' + esc(t('footThanks')) + '</a> · <a href="' + esc(t('footFeedbackUrl')) + '">' + esc(t('footFeedback')) + '</a></p>' +
-      '</div>' + prefsRow().replace('class="prefs"', 'class="prefs ell-controls"') + '</footer>';
-  }
-  function prefsRow() {
-    return window.EllenialTheme ? '<p class="prefs"><span class="prefs-label">' + esc(t('theme')) + ':</span><span data-theme-slot></span></p>' : '';
-  }
-  function fillThemeSlot() {
-    var slot = app.querySelector('[data-theme-slot]');
-    if (!slot || !window.EllenialTheme) return;
-    slot.replaceWith(window.EllenialTheme.control({
-      label: t('theme'), autoHint: t('themeAutoHint'),
-      labels: { auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') }
-    }));
+      '</div></footer>';
   }
   // The shared Ellenial "?" (ellenial-help.js, decided 8 Nov 2026): help only when someone asks for it.
   function helpBtn() {
@@ -322,9 +325,7 @@
     var draft = S.packs[S.lang] && S.packs[S.lang].draft;
     // Icon, eyebrow and buttons share the top row; the name gets the full width below,
     // so a long name (Sällskapsspel) never pushes the "?" off the screen (20 Nov 2026).
-    var h = '<div class="home-head"><div class="brand-row"><img class="brand-icon" src="icons/icon-192.png" alt="" width="44" height="44"><span class="ellenial-eyebrow">Ellenial</span></div>' +
-      '<h1>' + esc(t('appName')) + '</h1><p>' + esc(t('tagline')) + '</p>' +
-      '<div class="head-btns"><button type="button" class="chip-btn" data-act="lang" aria-label="' + esc(t('langSwitchLabel')) + '" lang="' + (S.lang === 'sv' ? 'en' : 'sv') + '">' + esc(t('langSwitch')) + '</button>' + helpBtn() + '</div></div>';
+    var h = appHead(null, true) + '<p class="home-tagline">' + esc(t('tagline')) + '</p>';
     if (draft) h += '<p class="draft">' + esc(t('draftBanner')) + '</p>';
     h += '<div class="cards">';
     GAMES.forEach(function (g) {
@@ -346,7 +347,7 @@
 
   function viewSetup() {
     var st = S.setup, g = st.game;
-    var h = '<div class="bar">' + backBtn('home') + '<h1 class="bar-title">' + esc(t('games.' + g + '.name')) + '</h1>' + helpBtn() + '</div>';
+    var h = appHead('home') + '<h1 class="screen-title">' + esc(t('games.' + g + '.name')) + '</h1>';
 
     if (g === 'imposter') {
       h += '<section class="group"><h2 class="label">' + esc(t('setup.players')) + '</h2>' +
@@ -721,7 +722,7 @@
 
   // ----- Own packs -----
   function viewPacks() {
-    var h = '<div class="bar">' + backBtn('home') + '<h1 class="bar-title">' + esc(t('packs.title')) + '</h1></div>' +
+    var h = appHead('home') + '<h1 class="screen-title">' + esc(t('packs.title')) + '</h1>' +
       '<div class="notice">' + I.phoneSmall + '<span>' + esc(t('packs.intro')) + '</span></div>';
     if (!S.own.length) h += '<p class="help">' + esc(t('packs.none')) + '</p>';
     S.own.forEach(function (p) {
@@ -733,7 +734,7 @@
   function viewPack() {
     var p = ownPack(S.view.id);
     if (!p) { S.view = { name: 'packs' }; return viewPacks(); }
-    var h = '<div class="bar">' + backBtn('packs') +
+    var h = appHead('packs') + '<div class="bar">' +
       '<label class="sr-only" for="packname">' + esc(t('packs.packName')) + '</label>' +
       '<input id="packname" class="name-input" type="text" maxlength="30" autocomplete="off" value="' + esc(p.name) + '"></div>' +
       '<div class="notice">' + I.phoneSmall + '<span>' + esc(t('packs.savedOnPhone')) + '</span></div>' +
@@ -774,7 +775,6 @@
     else html = viewHome();
     var a0 = document.activeElement, prev = TV && a0 && app.contains(a0) && a0.getAttribute('data-act') ? { act: a0.getAttribute('data-act'), arg: a0.getAttribute('data-arg') } : null;
     app.innerHTML = html;
-    fillThemeSlot();
     tvFocus(prev);
     if (S.focusAdd) { S.focusAdd = false; var a = document.getElementById('newword'); if (a) a.focus(); }
   }
@@ -792,8 +792,19 @@
       var hp = S.copy.help;
       window.EllenialHelp.open({ title: hp.title, lead: hp.lead, image: 'icons/icon-192.png', steps: hp.steps, note: hp.note, done: hp.done, close: hp.close });
     },
-    lang: function () {
-      S.lang = S.lang === 'sv' ? 'en' : 'sv'; store.set('ep.lang', S.lang); S.copy = COPY[S.lang]; render();
+    settings: function () {
+      if (!window.EllenialSettings) return;
+      var c = S.copy.settings;
+      window.EllenialSettings.open({
+        title: c.title, done: c.done, close: c.close, saved: c.saved,
+        lang: { label: c.lang, hint: c.langHint,
+          get: function () { var v = store.get('ep.lang', null); return v === 'sv' || v === 'en' ? v : 'auto'; },
+          set: function (v) {
+            if (v === 'auto') { try { localStorage.removeItem('ep.lang'); } catch (e) {} } else store.set('ep.lang', v);
+            S.lang = v === 'auto' ? autoLang() : v; S.copy = COPY[S.lang]; render();
+          } },
+        theme: { label: c.theme, hint: c.themeHint, labels: { auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') } }
+      });
     },
     home: function () { endRound(); if (WOLF) WOLF.stop(); S.round = null; S.imp = null; go({ name: 'home' }); },
     setup: toSetup,
@@ -888,14 +899,14 @@
   // Lapp i hatt lives in hatt.js; it gets the helpers it needs from here.
   var HATT = window.EPHatt ? window.EPHatt({
     S: S, t: t, esc: esc, I: I, app: app, store: store, shuffle: shuffle, buzz: buzz, fmt: fmt,
-    keepAwake: keepAwake, builtIn: builtIn, backBtn: backBtn, go: go, render: render
+    keepAwake: keepAwake, builtIn: builtIn, backBtn: backBtn, appHead: appHead, go: go, render: render
   }) : null;
   if (HATT) Object.keys(HATT.actions).forEach(function (k) { actions[k] = HATT.actions[k]; });
 
   // Wolf in Sheep's Clothing lives in wolf.js (offline, one phone passed around).
   var WOLF = window.EPWolf ? window.EPWolf({
     S: S, t: t, esc: esc, I: I, app: app, buzz: buzz, fmt: fmt, keepAwake: keepAwake,
-    backBtn: backBtn, go: go, render: render
+    backBtn: backBtn, appHead: appHead, go: go, render: render
   }) : null;
   if (WOLF) Object.keys(WOLF.actions).forEach(function (k) { actions[k] = WOLF.actions[k]; });
 

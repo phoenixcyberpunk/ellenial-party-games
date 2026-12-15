@@ -6,6 +6,7 @@
   "langSwitchLabel": "Switch to English",
   "draftBanner": "Testversion: ordpaketen är utkast.",
   "back": "Tillbaka",
+  "settings": {"label": "Inställningar", "title": "Inställningar", "lang": "Språk", "langHint": "Auto följer din telefon.", "theme": "Tema", "themeHint": "Auto följer din telefon.", "saved": "Sparas bara på den här telefonen.", "done": "Klar", "close": "Stäng"},
   "start": "Starta",
   "done": "Klar",
   "games": {
